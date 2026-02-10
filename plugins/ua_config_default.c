@@ -50,11 +50,11 @@ UA_DURATIONRANGE(UA_Duration min, UA_Duration max) {
 /* Request the private key password from stdin if no callback is defined */
 #ifdef UA_ENABLE_ENCRYPTION
 static UA_StatusCode
-readPrivateKeyPassword(UA_ByteString *password) {
+readPrivateKeyPassword(UA_ByteString* password) {
     /* Read from stdin */
     char buf[256];
     fputs("Private key requires a password. Enter and press return: ", stdout);
-    char *s = fgets(buf, 256, stdin);
+    char* s = fgets(buf, 256, stdin);
     if(!s)
         return UA_STATUSCODE_BADINTERNALERROR;
 
@@ -62,15 +62,15 @@ readPrivateKeyPassword(UA_ByteString *password) {
     size_t len = strlen(buf);
     if(len == 0)
         return UA_STATUSCODE_BADINTERNALERROR;
-    if(buf[len-1] == '\n')
-        buf[len-1] = 0;
+    if(buf[len - 1] == '\n')
+        buf[len - 1] = 0;
 
     *password = UA_BYTESTRING_ALLOC(buf);
     return UA_STATUSCODE_GOOD;
 }
 #endif
 
-UA_Server *
+UA_Server*
 UA_Server_new(void) {
     UA_ServerConfig config;
     memset(&config, 0, sizeof(UA_ServerConfig));
@@ -85,24 +85,24 @@ UA_Server_new(void) {
 #include <signal.h>
 
 struct InterruptContext {
-    UA_Server *server;
+    UA_Server* server;
     UA_Boolean running;
 };
 
 static void
-shutdownServer(UA_Server *server, void *context) {
-    struct InterruptContext *ic = (struct InterruptContext*)context;
-    UA_ServerConfig *config = UA_Server_getConfig(ic->server);
+shutdownServer(UA_Server* server, void* context) {
+    struct InterruptContext* ic = (struct InterruptContext*)context;
+    UA_ServerConfig* config = UA_Server_getConfig(ic->server);
     UA_LOG_INFO(config->logging, UA_LOGCATEGORY_APPLICATION,
                 "Stopping the server");
     ic->running = false;
 }
 
 static void
-interruptServer(UA_InterruptManager *im, uintptr_t interruptHandle,
-                void *context, const UA_KeyValueMap *parameters) {
-    struct InterruptContext *ic = (struct InterruptContext*)context;
-    UA_ServerConfig *config = UA_Server_getConfig(ic->server);
+interruptServer(UA_InterruptManager* im, uintptr_t interruptHandle,
+                void* context, const UA_KeyValueMap* parameters) {
+    struct InterruptContext* ic = (struct InterruptContext*)context;
+    UA_ServerConfig* config = UA_Server_getConfig(ic->server);
 
     if(config->shutdownDelay <= 0.0) {
         UA_LOG_INFO(config->logging, UA_LOGCATEGORY_APPLICATION,
@@ -128,16 +128,16 @@ interruptServer(UA_InterruptManager *im, uintptr_t interruptHandle,
 }
 
 UA_StatusCode
-UA_Server_runUntilInterrupt(UA_Server *server) {
+UA_Server_runUntilInterrupt(UA_Server* server) {
     if(!server)
         return UA_STATUSCODE_BADINTERNALERROR;
-    UA_ServerConfig *config = UA_Server_getConfig(server);
-    UA_EventLoop *el = config->eventLoop;
+    UA_ServerConfig* config = UA_Server_getConfig(server);
+    UA_EventLoop* el = config->eventLoop;
     if(!el)
         return UA_STATUSCODE_BADINTERNALERROR;
 
     /* Get the interrupt manager */
-    UA_EventSource *es = el->eventSources;
+    UA_EventSource* es = el->eventSources;
     while(es) {
         if(es->eventSourceType == UA_EVENTSOURCETYPE_INTERRUPTMANAGER)
             break;
@@ -145,10 +145,10 @@ UA_Server_runUntilInterrupt(UA_Server *server) {
     }
     if(!es) {
         UA_LOG_ERROR(config->logging, UA_LOGCATEGORY_APPLICATION,
-                       "No Interrupt EventSource configured");
+                     "No Interrupt EventSource configured");
         return UA_STATUSCODE_BADINTERNALERROR;
     }
-    UA_InterruptManager *im = (UA_InterruptManager*)es;
+    UA_InterruptManager* im = (UA_InterruptManager*)es;
 
     /* Register the interrupt */
     struct InterruptContext ic;
@@ -176,7 +176,7 @@ UA_Server_runUntilInterrupt(UA_Server *server) {
     retval = UA_Server_run_shutdown(server);
 
     /* Deregister the interrupt */
- deregister_interrupt:
+deregister_interrupt:
     im->deregisterInterrupt(im, SIGINT);
     return retval;
 }
@@ -188,24 +188,24 @@ UA_Server_runUntilInterrupt(UA_Server *server) {
 /*******************************/
 
 const UA_ConnectionConfig UA_ConnectionConfig_default = {
-    0,       /* .protocolVersion */
+    0, /* .protocolVersion */
     1 << 16, /* .sendBufferSize, 64k per chunk */
     1 << 16, /* .recvBufferSize, 64k per chunk */
     1 << 29, /* .localMaxMessageSize, 512 MB */
     1 << 29, /* .remoteMaxMessageSize, 512 MB */
     1 << 14, /* .localMaxChunkCount, 16k */
-    1 << 14  /* .remoteMaxChunkCount, 16k */
+    1 << 14 /* .remoteMaxChunkCount, 16k */
 };
 
 /***************************/
 /* Default Server Settings */
 /***************************/
 
-#define MANUFACTURER_NAME "open62541"
-#define PRODUCT_NAME "open62541 OPC UA Server"
-#define PRODUCT_URI "http://open62541.org"
-#define APPLICATION_NAME "open62541-based OPC UA Application"
-#define APPLICATION_URI "urn:open62541.unconfigured.application"
+#define MANUFACTURER_NAME "Movacolor"
+#define PRODUCT_NAME "Movacolor OPC UA Server"
+#define PRODUCT_URI "http://movacolor.com"
+#define APPLICATION_NAME "MCTC OPC UA Application"
+#define APPLICATION_URI "urn:movacolor:opcua:server"
 
 /* Upper bound */
 #define SECURITY_POLICY_SIZE 7
@@ -215,12 +215,12 @@ const UA_ConnectionConfig UA_ConnectionConfig_default = {
     STRINGIFY(MAJOR) "." STRINGIFY(MINOR) "." STRINGIFY(PATCH) LABEL
 
 static UA_StatusCode
-addEndpoint(UA_ServerConfig *conf,
-            const UA_SecurityPolicy *securityPolicy,
+addEndpoint(UA_ServerConfig* conf,
+            const UA_SecurityPolicy* securityPolicy,
             UA_MessageSecurityMode securityMode) {
     /* Test if the endpoint already exists */
     for(size_t i = 0; i < conf->endpointsSize; i++) {
-        UA_EndpointDescription *ep = &conf->endpoints[i];
+        UA_EndpointDescription* ep = &conf->endpoints[i];
         if(!UA_String_equal(&securityPolicy->policyUri, &ep->securityPolicyUri))
             continue;
         if(ep->securityMode != securityMode)
@@ -229,7 +229,7 @@ addEndpoint(UA_ServerConfig *conf,
     }
 
     /* Reallocate the array size */
-    UA_EndpointDescription *tmp = (UA_EndpointDescription *)
+    UA_EndpointDescription* tmp = (UA_EndpointDescription*)
         UA_realloc(conf->endpoints,
                    sizeof(UA_EndpointDescription) * (1 + conf->endpointsSize));
     if(!tmp)
@@ -243,7 +243,7 @@ addEndpoint(UA_ServerConfig *conf,
      * ApplicationDescription (server)
      * ServerCertificate
      * EndpointURL */
-    UA_EndpointDescription *endpoint = &conf->endpoints[conf->endpointsSize];
+    UA_EndpointDescription* endpoint = &conf->endpoints[conf->endpointsSize];
     UA_EndpointDescription_init(endpoint);
     endpoint->transportProfileUri =
         UA_STRING_ALLOC("http://opcfoundation.org/UA-Profile/Transport/uatcp-uasc-uabinary");
@@ -255,7 +255,8 @@ addEndpoint(UA_ServerConfig *conf,
 
     if(retval == UA_STATUSCODE_GOOD) {
         conf->endpointsSize++;
-    } else {
+    }
+    else {
         UA_EndpointDescription_clear(endpoint);
         if(conf->endpointsSize == 0) {
             UA_free(conf->endpoints);
@@ -267,7 +268,7 @@ addEndpoint(UA_ServerConfig *conf,
 }
 
 static UA_StatusCode
-setDefaultConfig(UA_ServerConfig *conf, UA_UInt16 portNumber) {
+setDefaultConfig(UA_ServerConfig* conf, UA_UInt16 portNumber) {
     if(!conf)
         return UA_STATUSCODE_BADINVALIDARGUMENT;
 
@@ -295,55 +296,56 @@ setDefaultConfig(UA_ServerConfig *conf, UA_UInt16 portNumber) {
 
         /* Add the TCP connection manager */
 #if defined(UA_ARCHITECTURE_ZEPHYR)
-        UA_ConnectionManager *tcpCM =
+        UA_ConnectionManager* tcpCM =
             UA_ConnectionManager_new_Zephyr_TCP(UA_STRING("tcp connection manager"));
 #elif defined(UA_ARCHITECTURE_LWIP)
-        UA_ConnectionManager *tcpCM =
+        UA_ConnectionManager* tcpCM =
             UA_ConnectionManager_new_LWIP_TCP(UA_STRING("tcp connection manager"));
 #else
-        UA_ConnectionManager *tcpCM =
+        UA_ConnectionManager* tcpCM =
             UA_ConnectionManager_new_POSIX_TCP(UA_STRING("tcp connection manager"));
 #endif
         if(tcpCM)
-            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource *)tcpCM);
+            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource*)tcpCM);
 
         /* Add the UDP connection manager */
 #if defined(UA_ARCHITECTURE_LWIP)
-        UA_ConnectionManager *udpCM =
+        UA_ConnectionManager* udpCM =
             UA_ConnectionManager_new_LWIP_UDP(UA_STRING("udp connection manager"));
         if(udpCM)
-            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource *)udpCM);
+            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource*)udpCM);
 #elif !defined(UA_ARCHITECTURE_ZEPHYR)
-        UA_ConnectionManager *udpCM =
+        UA_ConnectionManager* udpCM =
             UA_ConnectionManager_new_POSIX_UDP(UA_STRING("udp connection manager"));
         if(udpCM)
-            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource *)udpCM);
+            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource*)udpCM);
 #endif
 
         /* Add the Ethernet connection manager */
 #if !defined(UA_ARCHITECTURE_ZEPHYR) && !defined(UA_ARCHITECTURE_LWIP) && defined(UA_ARCHITECTURE_POSIX) && (defined(__linux__))
-        UA_ConnectionManager *ethCM =
+        UA_ConnectionManager* ethCM =
             UA_ConnectionManager_new_POSIX_Ethernet(UA_STRING("eth connection manager"));
         if(ethCM)
-            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource *)ethCM);
+            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource*)ethCM);
 #endif
 
 #if !defined(UA_ARCHITECTURE_ZEPHYR) && !defined(UA_ARCHITECTURE_LWIP)
         /* Add the interrupt manager */
-        UA_InterruptManager *im = UA_InterruptManager_new_POSIX(UA_STRING("interrupt manager"));
+        UA_InterruptManager* im = UA_InterruptManager_new_POSIX(UA_STRING("interrupt manager"));
         if(im) {
             conf->eventLoop->registerEventSource(conf->eventLoop, &im->eventSource);
-        } else {
+        }
+        else {
             UA_LOG_ERROR(conf->logging, UA_LOGCATEGORY_APPLICATION,
                          "Cannot create the Interrupt Manager (only relevant if used)");
         }
 #endif
 #ifdef UA_ENABLE_MQTT
         /* Add the MQTT connection manager */
-        UA_ConnectionManager *mqttCM =
+        UA_ConnectionManager* mqttCM =
             UA_ConnectionManager_new_MQTT(UA_STRING("mqtt connection manager"));
         if(mqttCM)
-            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource *)mqttCM);
+            conf->eventLoop->registerEventSource(conf->eventLoop, (UA_EventSource*)mqttCM);
 #endif
     }
     if(conf->eventLoop != NULL) {
@@ -371,7 +373,7 @@ setDefaultConfig(UA_ServerConfig *conf, UA_UInt16 portNumber) {
     conf->buildInfo.productName = UA_STRING_ALLOC(PRODUCT_NAME);
     conf->buildInfo.softwareVersion =
         UA_STRING_ALLOC(VERSION(UA_OPEN62541_VER_MAJOR, UA_OPEN62541_VER_MINOR,
-                                UA_OPEN62541_VER_PATCH, UA_OPEN62541_VER_LABEL));
+            UA_OPEN62541_VER_PATCH, UA_OPEN62541_VER_LABEL));
     conf->buildInfo.buildNumber = UA_STRING_ALLOC(__DATE__ " " __TIME__);
     conf->buildInfo.buildDate = UA_DateTime_now();
 
@@ -545,10 +547,10 @@ UA_ServerConfig_setBasics_withPort(UA_ServerConfig* conf, UA_UInt16 portNumber) 
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyNone(UA_ServerConfig *config,
-                                      const UA_ByteString *certificate) {
+UA_ServerConfig_addSecurityPolicyNone(UA_ServerConfig* config,
+                                      const UA_ByteString* certificate) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -575,12 +577,12 @@ UA_ServerConfig_addSecurityPolicyNone(UA_ServerConfig *config,
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addEndpoint(UA_ServerConfig *config, const UA_String securityPolicyUri,
+UA_ServerConfig_addEndpoint(UA_ServerConfig* config, const UA_String securityPolicyUri,
                             UA_MessageSecurityMode securityMode) {
     /* Lookup the security policy */
-    const UA_SecurityPolicy *policy = NULL;
-    for (size_t i = 0; i < config->securityPoliciesSize; ++i) {
-        if (UA_String_equal(&securityPolicyUri, &config->securityPolicies[i].policyUri)) {
+    const UA_SecurityPolicy* policy = NULL;
+    for(size_t i = 0; i < config->securityPoliciesSize; ++i) {
+        if(UA_String_equal(&securityPolicyUri, &config->securityPolicies[i].policyUri)) {
             policy = &config->securityPolicies[i];
             break;
         }
@@ -593,7 +595,7 @@ UA_ServerConfig_addEndpoint(UA_ServerConfig *config, const UA_String securityPol
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addAllEndpoints(UA_ServerConfig *config) {
+UA_ServerConfig_addAllEndpoints(UA_ServerConfig* config) {
     /* Populate the endpoints */
     for(size_t i = 0; i < config->securityPoliciesSize; ++i) {
         if(UA_String_equal(&UA_SECURITY_POLICY_NONE_URI, &config->securityPolicies[i].policyUri)) {
@@ -601,7 +603,8 @@ UA_ServerConfig_addAllEndpoints(UA_ServerConfig *config) {
                 addEndpoint(config, &config->securityPolicies[i], UA_MESSAGESECURITYMODE_NONE);
             if(retval != UA_STATUSCODE_GOOD)
                 return retval;
-        } else {
+        }
+        else {
             UA_StatusCode retval =
                 addEndpoint(config, &config->securityPolicies[i], UA_MESSAGESECURITYMODE_SIGN);
             if(retval != UA_STATUSCODE_GOOD)
@@ -617,8 +620,7 @@ UA_ServerConfig_addAllEndpoints(UA_ServerConfig *config) {
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addAllSecureEndpoints(UA_ServerConfig *config) {
-
+UA_ServerConfig_addAllSecureEndpoints(UA_ServerConfig* config) {
     /* Delete all predefined endpoints. */
     if(config->endpointsSize > 0) {
         for(size_t i = 0; i < config->endpointsSize; ++i)
@@ -648,8 +650,8 @@ UA_ServerConfig_addAllSecureEndpoints(UA_ServerConfig *config) {
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_setMinimalCustomBuffer(UA_ServerConfig *config, UA_UInt16 portNumber,
-                                       const UA_ByteString *certificate,
+UA_ServerConfig_setMinimalCustomBuffer(UA_ServerConfig* config, UA_UInt16 portNumber,
+                                       const UA_ByteString* certificate,
                                        UA_UInt32 sendBufferSize,
                                        UA_UInt32 recvBufferSize) {
     if(!config)
@@ -692,11 +694,11 @@ UA_ServerConfig_setMinimalCustomBuffer(UA_ServerConfig *config, UA_UInt16 portNu
 #ifdef UA_ENABLE_ENCRYPTION
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyBasic128Rsa15(UA_ServerConfig *config,
-                                               const UA_ByteString *certificate,
-                                               const UA_ByteString *privateKey) {
+UA_ServerConfig_addSecurityPolicyBasic128Rsa15(UA_ServerConfig* config,
+                                               const UA_ByteString* certificate,
+                                               const UA_ByteString* privateKey) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -705,11 +707,11 @@ UA_ServerConfig_addSecurityPolicyBasic128Rsa15(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
-       localPrivateKey = *privateKey;
+        localPrivateKey = *privateKey;
     UA_StatusCode retval =
         UA_SecurityPolicy_Basic128Rsa15(&config->securityPolicies[config->securityPoliciesSize],
                                         localCertificate, localPrivateKey, config->logging);
@@ -726,11 +728,11 @@ UA_ServerConfig_addSecurityPolicyBasic128Rsa15(UA_ServerConfig *config,
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyBasic256(UA_ServerConfig *config,
-                                          const UA_ByteString *certificate,
-                                          const UA_ByteString *privateKey) {
+UA_ServerConfig_addSecurityPolicyBasic256(UA_ServerConfig* config,
+                                          const UA_ByteString* certificate,
+                                          const UA_ByteString* privateKey) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -739,11 +741,11 @@ UA_ServerConfig_addSecurityPolicyBasic256(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
-       localPrivateKey = *privateKey;
+        localPrivateKey = *privateKey;
     UA_StatusCode retval =
         UA_SecurityPolicy_Basic256(&config->securityPolicies[config->securityPoliciesSize],
                                    localCertificate, localPrivateKey, config->logging);
@@ -760,11 +762,11 @@ UA_ServerConfig_addSecurityPolicyBasic256(UA_ServerConfig *config,
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyBasic256Sha256(UA_ServerConfig *config,
-                                                const UA_ByteString *certificate,
-                                                const UA_ByteString *privateKey) {
+UA_ServerConfig_addSecurityPolicyBasic256Sha256(UA_ServerConfig* config,
+                                                const UA_ByteString* certificate,
+                                                const UA_ByteString* privateKey) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -773,11 +775,11 @@ UA_ServerConfig_addSecurityPolicyBasic256Sha256(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
-       localPrivateKey = *privateKey;
+        localPrivateKey = *privateKey;
     UA_StatusCode retval =
         UA_SecurityPolicy_Basic256Sha256(&config->securityPolicies[config->securityPoliciesSize],
                                          localCertificate, localPrivateKey, config->logging);
@@ -794,11 +796,11 @@ UA_ServerConfig_addSecurityPolicyBasic256Sha256(UA_ServerConfig *config,
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyAes128Sha256RsaOaep(UA_ServerConfig *config,
-                                                const UA_ByteString *certificate,
-                                                const UA_ByteString *privateKey) {
+UA_ServerConfig_addSecurityPolicyAes128Sha256RsaOaep(UA_ServerConfig* config,
+                                                     const UA_ByteString* certificate,
+                                                     const UA_ByteString* privateKey) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -807,11 +809,11 @@ UA_ServerConfig_addSecurityPolicyAes128Sha256RsaOaep(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
-       localPrivateKey = *privateKey;
+        localPrivateKey = *privateKey;
     UA_StatusCode retval =
         UA_SecurityPolicy_Aes128Sha256RsaOaep(&config->securityPolicies[config->securityPoliciesSize],
                                               localCertificate, localPrivateKey, config->logging);
@@ -828,11 +830,11 @@ UA_ServerConfig_addSecurityPolicyAes128Sha256RsaOaep(UA_ServerConfig *config,
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyAes256Sha256RsaPss(UA_ServerConfig *config,
-                                                     const UA_ByteString *certificate,
-                                                     const UA_ByteString *privateKey) {
+UA_ServerConfig_addSecurityPolicyAes256Sha256RsaPss(UA_ServerConfig* config,
+                                                    const UA_ByteString* certificate,
+                                                    const UA_ByteString* privateKey) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -841,14 +843,14 @@ UA_ServerConfig_addSecurityPolicyAes256Sha256RsaPss(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
         localPrivateKey = *privateKey;
     UA_StatusCode retval =
         UA_SecurityPolicy_Aes256Sha256RsaPss(&config->securityPolicies[config->securityPoliciesSize],
-                                              localCertificate, localPrivateKey, config->logging);
+                                             localCertificate, localPrivateKey, config->logging);
     if(retval != UA_STATUSCODE_GOOD) {
         if(config->securityPoliciesSize == 0) {
             UA_free(config->securityPolicies);
@@ -863,11 +865,11 @@ UA_ServerConfig_addSecurityPolicyAes256Sha256RsaPss(UA_ServerConfig *config,
 
 #if defined(UA_ENABLE_ENCRYPTION_OPENSSL)
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_addSecurityPolicyEccNistP256(UA_ServerConfig *config,
-                                                     const UA_ByteString *certificate,
-                                                     const UA_ByteString *privateKey) {
+UA_ServerConfig_addSecurityPolicyEccNistP256(UA_ServerConfig* config,
+                                             const UA_ByteString* certificate,
+                                             const UA_ByteString* privateKey) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -876,15 +878,15 @@ UA_ServerConfig_addSecurityPolicyEccNistP256(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
         localPrivateKey = *privateKey;
     UA_StatusCode retval =
         UA_SecurityPolicy_EccNistP256(&config->securityPolicies[config->securityPoliciesSize],
-                                              UA_APPLICATIONTYPE_SERVER, localCertificate,
-                                              localPrivateKey, config->logging);
+                                      UA_APPLICATIONTYPE_SERVER, localCertificate,
+                                      localPrivateKey, config->logging);
     if(retval != UA_STATUSCODE_GOOD) {
         if(config->securityPoliciesSize == 0) {
             UA_free(config->securityPolicies);
@@ -904,10 +906,10 @@ UA_ServerConfig_addSecurityPolicyEccNistP256(UA_ServerConfig *config,
  * Certificate and/or pricateKey can be NULL and will not be used then.
  * Logs a warning if policies could not be added. */
 static void
-addAllSecurityPolicies(UA_SecurityPolicy *sp, size_t *length,
+addAllSecurityPolicies(UA_SecurityPolicy* sp, size_t* length,
                        const UA_ByteString certificate, const UA_ByteString privateKey,
                        UA_Boolean onlySecure, UA_ApplicationType applicationType,
-                       UA_Logger *logging) {
+                       UA_Logger* logging) {
     /* Basic256Sha256 */
     UA_StatusCode retval = UA_SecurityPolicy_Basic256Sha256(sp + *length, certificate, privateKey, logging);
     *length += (retval == UA_STATUSCODE_GOOD) ? 1 : 0;
@@ -936,44 +938,44 @@ addAllSecurityPolicies(UA_SecurityPolicy *sp, size_t *length,
     }
 
 #if defined(UA_ENABLE_ENCRYPTION_OPENSSL)
-    /* EccNistP256 */
-    retval = UA_SecurityPolicy_EccNistP256(sp + *length, applicationType,
-                                           certificate, privateKey, logging);
-    *length += (retval == UA_STATUSCODE_GOOD) ? 1 : 0;
-    if(retval != UA_STATUSCODE_GOOD) {
+/* EccNistP256 */
+retval = UA_SecurityPolicy_EccNistP256(sp + *length, applicationType,
+                                       certificate, privateKey, logging);
+* length+= (retval== UA_STATUSCODE_GOOD) ? 1 : 0;
+    if(retval!= UA_STATUSCODE_GOOD) {
         UA_LOG_WARNING(logging, UA_LOGCATEGORY_APPLICATION,
                        "Could not add SecurityPolicy#EccNistP256 with error code %s",
                        UA_StatusCode_name(retval));
     }
 #endif
 
-    /* Don't add "unsecure" SecurityPolicies */
-    if(onlySecure)
+/* Don't add "unsecure" SecurityPolicies */
+if(onlySecure)
         return;
 
-    /* None */
-    retval = UA_SecurityPolicy_None(sp + *length, certificate, logging);
-    *length += (retval == UA_STATUSCODE_GOOD) ? 1 : 0;
-    if(retval != UA_STATUSCODE_GOOD) {
+/* None */
+retval = UA_SecurityPolicy_None(sp + *length, certificate, logging);
+* length+= (retval== UA_STATUSCODE_GOOD) ? 1 : 0;
+    if(retval!= UA_STATUSCODE_GOOD) {
         UA_LOG_WARNING(logging, UA_LOGCATEGORY_APPLICATION,
                        "Could not add SecurityPolicy#None with error code %s",
                        UA_StatusCode_name(retval));
     }
 
 #ifdef UA_INCLUDE_INSECURE_POLICIES
-    /* Basic128Rsa15 should no longer be used */
-    retval = UA_SecurityPolicy_Basic128Rsa15(sp + *length, certificate, privateKey, logging);
-    *length += (retval == UA_STATUSCODE_GOOD) ? 1 : 0;
-    if(retval != UA_STATUSCODE_GOOD) {
+/* Basic128Rsa15 should no longer be used */
+retval = UA_SecurityPolicy_Basic128Rsa15(sp + *length, certificate, privateKey, logging);
+* length+= (retval== UA_STATUSCODE_GOOD) ? 1 : 0;
+    if(retval!= UA_STATUSCODE_GOOD) {
         UA_LOG_WARNING(logging, UA_LOGCATEGORY_APPLICATION,
                        "Could not add SecurityPolicy#Basic128Rsa15 with error code %s",
                        UA_StatusCode_name(retval));
     }
 
-    /* Basic256 should no longer be used */
-    retval = UA_SecurityPolicy_Basic256(sp + *length, certificate, privateKey, logging);
-    *length += (retval == UA_STATUSCODE_GOOD) ? 1 : 0;
-    if(retval != UA_STATUSCODE_GOOD) {
+/* Basic256 should no longer be used */
+retval = UA_SecurityPolicy_Basic256(sp + *length, certificate, privateKey, logging);
+* length+= (retval== UA_STATUSCODE_GOOD) ? 1 : 0;
+    if(retval!= UA_STATUSCODE_GOOD) {
         UA_LOG_WARNING(logging, UA_LOGCATEGORY_APPLICATION,
                        "Could not add SecurityPolicy#Basic256 with error code %s",
                        UA_StatusCode_name(retval));
@@ -982,16 +984,16 @@ addAllSecurityPolicies(UA_SecurityPolicy *sp, size_t *length,
 }
 
 static UA_StatusCode
-addAllServerSecurityPolicies(UA_ServerConfig *config,
-                             const UA_ByteString *certificate, const UA_ByteString *privateKey,
+addAllServerSecurityPolicies(UA_ServerConfig* config,
+                             const UA_ByteString* certificate, const UA_ByteString* privateKey,
                              UA_Boolean onlySecure) {
     /* Populate the cert variables */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
     if(certificate)
         localCertificate = *certificate;
     if(privateKey)
-       localPrivateKey = *privateKey;
+        localPrivateKey = *privateKey;
 
     /* Load the private key and convert to the DER format. Use an empty password
      * on the first try -- maybe the key does not require a password. */
@@ -1029,7 +1031,7 @@ addAllServerSecurityPolicies(UA_ServerConfig *config,
     }
 
     /* Allocate memory for the additional policies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy*)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies, sizeof(UA_SecurityPolicy) * SECURITY_POLICY_SIZE);
     if(!tmp) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1056,30 +1058,30 @@ addAllServerSecurityPolicies(UA_ServerConfig *config,
 }
 
 UA_StatusCode
-UA_ServerConfig_addAllSecurityPolicies(UA_ServerConfig *config,
-                                       const UA_ByteString *certificate,
-                                       const UA_ByteString *privateKey) {
+UA_ServerConfig_addAllSecurityPolicies(UA_ServerConfig* config,
+                                       const UA_ByteString* certificate,
+                                       const UA_ByteString* privateKey) {
     return addAllServerSecurityPolicies(config, certificate, privateKey, false);
 }
 
 /* Always returns UA_STATUSCODE_GOOD. Logs a warning if policies could not be added. */
 UA_StatusCode
-UA_ServerConfig_addAllSecureSecurityPolicies(UA_ServerConfig *config,
-                                             const UA_ByteString *certificate,
-                                             const UA_ByteString *privateKey) {
+UA_ServerConfig_addAllSecureSecurityPolicies(UA_ServerConfig* config,
+                                             const UA_ByteString* certificate,
+                                             const UA_ByteString* privateKey) {
     return addAllServerSecurityPolicies(config, certificate, privateKey, true);
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_setDefaultWithSecurityPolicies(UA_ServerConfig *conf,
+UA_ServerConfig_setDefaultWithSecurityPolicies(UA_ServerConfig* conf,
                                                UA_UInt16 portNumber,
-                                               const UA_ByteString *certificate,
-                                               const UA_ByteString *privateKey,
-                                               const UA_ByteString *trustList,
+                                               const UA_ByteString* certificate,
+                                               const UA_ByteString* privateKey,
+                                               const UA_ByteString* trustList,
                                                size_t trustListSize,
-                                               const UA_ByteString *issuerList,
+                                               const UA_ByteString* issuerList,
                                                size_t issuerListSize,
-                                               const UA_ByteString *revocationList,
+                                               const UA_ByteString* revocationList,
                                                size_t revocationListSize) {
     UA_StatusCode retval = setDefaultConfig(conf, portNumber);
     if(retval != UA_STATUSCODE_GOOD) {
@@ -1155,7 +1157,8 @@ UA_ServerConfig_setDefaultWithSecurityPolicies(UA_ServerConfig *conf,
         UA_TrustListDataType_clear(&list);
         if(retval != UA_STATUSCODE_GOOD)
             return retval;
-    } else {
+    }
+    else {
         UA_LOG_ERROR(conf->logging, UA_LOGCATEGORY_APPLICATION,
                      "Empty trustlist passed. Leaving the previously "
                      "configured certificate verification in place");
@@ -1183,16 +1186,16 @@ UA_ServerConfig_setDefaultWithSecurityPolicies(UA_ServerConfig *conf,
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_setDefaultWithSecureSecurityPolicies(UA_ServerConfig *conf,
-                                               UA_UInt16 portNumber,
-                                               const UA_ByteString *certificate,
-                                               const UA_ByteString *privateKey,
-                                               const UA_ByteString *trustList,
-                                               size_t trustListSize,
-                                               const UA_ByteString *issuerList,
-                                               size_t issuerListSize,
-                                               const UA_ByteString *revocationList,
-                                               size_t revocationListSize) {
+UA_ServerConfig_setDefaultWithSecureSecurityPolicies(UA_ServerConfig* conf,
+                                                     UA_UInt16 portNumber,
+                                                     const UA_ByteString* certificate,
+                                                     const UA_ByteString* privateKey,
+                                                     const UA_ByteString* trustList,
+                                                     size_t trustListSize,
+                                                     const UA_ByteString* issuerList,
+                                                     size_t issuerListSize,
+                                                     const UA_ByteString* revocationList,
+                                                     size_t revocationListSize) {
     UA_StatusCode retval = setDefaultConfig(conf, portNumber);
     if(retval != UA_STATUSCODE_GOOD) {
         UA_ServerConfig_clear(conf);
@@ -1265,7 +1268,8 @@ UA_ServerConfig_setDefaultWithSecureSecurityPolicies(UA_ServerConfig *conf,
             return retval;
         }
         UA_TrustListDataType_clear(&list);
-    } else {
+    }
+    else {
         UA_LOG_ERROR(conf->logging, UA_LOGCATEGORY_APPLICATION,
                      "Empty trustlist passed. Leaving the previously "
                      "configured certificate verification in place");
@@ -1293,11 +1297,11 @@ UA_ServerConfig_setDefaultWithSecureSecurityPolicies(UA_ServerConfig *conf,
 #if defined(__linux__) || defined(UA_ARCHITECTURE_WIN32)
 
 UA_StatusCode
-UA_ServerConfig_addSecurityPolicy_Filestore(UA_ServerConfig *config,
-                                            UA_SecurityPolicy *innerPolicy,
+UA_ServerConfig_addSecurityPolicy_Filestore(UA_ServerConfig* config,
+                                            UA_SecurityPolicy* innerPolicy,
                                             const UA_String storePath) {
     /* Allocate the SecurityPolicies */
-    UA_SecurityPolicy *tmp = (UA_SecurityPolicy *)
+    UA_SecurityPolicy* tmp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * (1 + config->securityPoliciesSize));
     if(!tmp)
@@ -1320,9 +1324,9 @@ UA_ServerConfig_addSecurityPolicy_Filestore(UA_ServerConfig *config,
 }
 
 UA_StatusCode
-UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
-                                              const UA_ByteString *certificate,
-                                              const UA_ByteString *privateKey,
+UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig* config,
+                                              const UA_ByteString* certificate,
+                                              const UA_ByteString* privateKey,
                                               const UA_String storePath) {
     UA_StatusCode retval = UA_STATUSCODE_GOOD;
     UA_Boolean onlySecure = false;
@@ -1330,7 +1334,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
 
     /* Populate the SecurityPolicies */
     UA_ByteString localCertificate = UA_BYTESTRING_NULL;
-    UA_ByteString localPrivateKey  = UA_BYTESTRING_NULL;
+    UA_ByteString localPrivateKey = UA_BYTESTRING_NULL;
 
     if(certificate)
         localCertificate = *certificate;
@@ -1345,7 +1349,8 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
 
         if(certificateKeyLength > 2048)
             onlySecure = true;
-    } else {
+    }
+    else {
         onlyNone = true;
     }
 
@@ -1357,7 +1362,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
 
     if(privateKey && privateKey->length > 0)
         keySuccess = UA_CertificateUtils_decryptPrivateKey(localPrivateKey, keyPassword,
-                                              &decryptedPrivateKey);
+                                                           &decryptedPrivateKey);
 
     /* Get the password and decrypt. An application might want to loop / retry
      * here to allow users to correct their entry. */
@@ -1369,7 +1374,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
         if(keySuccess != UA_STATUSCODE_GOOD)
             return keySuccess;
         keySuccess = UA_CertificateUtils_decryptPrivateKey(localPrivateKey, keyPassword,
-                                              &decryptedPrivateKey);
+                                                           &decryptedPrivateKey);
         UA_ByteString_memZero(&keyPassword);
         UA_ByteString_clear(&keyPassword);
     }
@@ -1378,7 +1383,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
 
     if(onlyNone) {
         /* None */
-        UA_SecurityPolicy *nonePolicy =
+        UA_SecurityPolicy* nonePolicy =
             (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
         if(!nonePolicy) {
             UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1406,7 +1411,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
     /* Basic256Sha256 */
-    UA_SecurityPolicy *basic256Sha256Policy =
+    UA_SecurityPolicy* basic256Sha256Policy =
         (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!basic256Sha256Policy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1431,7 +1436,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
     /* Aes256Sha256RsaPss */
-    UA_SecurityPolicy *aes256Sha256RsaPssPolicy =
+    UA_SecurityPolicy* aes256Sha256RsaPssPolicy =
         (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!aes256Sha256RsaPssPolicy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1456,7 +1461,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
     /* Aes128Sha256RsaOaep */
-    UA_SecurityPolicy *aes128Sha256RsaOaepPolicy =
+    UA_SecurityPolicy* aes128Sha256RsaOaepPolicy =
         (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!aes128Sha256RsaOaepPolicy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1487,7 +1492,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
     /* None */
-    UA_SecurityPolicy *nonePolicy =
+    UA_SecurityPolicy* nonePolicy =
         (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!nonePolicy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1511,7 +1516,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
     /* Basic128Rsa15 */
-    UA_SecurityPolicy *basic128Rsa15Policy =
+    UA_SecurityPolicy* basic128Rsa15Policy =
         (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!basic128Rsa15Policy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1536,7 +1541,7 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
     /* Basic256 */
-    UA_SecurityPolicy *basic256Policy =
+    UA_SecurityPolicy* basic256Policy =
         (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!basic256Policy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
@@ -1561,18 +1566,18 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
     }
 
 #if defined(UA_ENABLE_ENCRYPTION_OPENSSL)
-    /* EccNistP256 */
-    UA_SecurityPolicy *eccnistp256Policy =
-        (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
+/* EccNistP256 */
+UA_SecurityPolicy* eccnistp256Policy =
+    (UA_SecurityPolicy*)UA_calloc(1, sizeof(UA_SecurityPolicy));
     if(!eccnistp256Policy) {
         UA_ByteString_memZero(&decryptedPrivateKey);
         UA_ByteString_clear(&decryptedPrivateKey);
         return UA_STATUSCODE_BADOUTOFMEMORY;
     }
-    retval = UA_SecurityPolicy_EccNistP256(eccnistp256Policy, UA_APPLICATIONTYPE_SERVER,
-                                        localCertificate, decryptedPrivateKey,
-                                        config->logging);
-    if(retval != UA_STATUSCODE_GOOD) {
+retval = UA_SecurityPolicy_EccNistP256(eccnistp256Policy, UA_APPLICATIONTYPE_SERVER,
+                                       localCertificate, decryptedPrivateKey,
+                                       config->logging);
+    if(retval!= UA_STATUSCODE_GOOD) {
         UA_LOG_WARNING(config->logging, UA_LOGCATEGORY_APPLICATION,
                        "Could not add SecurityPolicy#ECC_nistP256 with error code %s",
                        UA_StatusCode_name(retval));
@@ -1580,24 +1585,24 @@ UA_ServerConfig_addSecurityPolicies_Filestore(UA_ServerConfig *config,
         UA_free(eccnistp256Policy);
         eccnistp256Policy = NULL;
     }
-    retval = UA_ServerConfig_addSecurityPolicy_Filestore(config, eccnistp256Policy, storePath);
-    if(retval != UA_STATUSCODE_GOOD) {
+retval = UA_ServerConfig_addSecurityPolicy_Filestore(config, eccnistp256Policy, storePath);
+    if(retval!= UA_STATUSCODE_GOOD) {
         UA_LOG_WARNING(config->logging, UA_LOGCATEGORY_APPLICATION,
                        "Could not add SecurityPolicy#ECC_nistP256 with error code %s",
                        UA_StatusCode_name(retval));
     }
 #endif
 
-    UA_ByteString_memZero(&decryptedPrivateKey);
-    UA_ByteString_clear(&decryptedPrivateKey);
+UA_ByteString_memZero(&decryptedPrivateKey);
+UA_ByteString_clear(&decryptedPrivateKey);
     return UA_STATUSCODE_GOOD;
 }
 
 UA_EXPORT UA_StatusCode
-UA_ServerConfig_setDefaultWithFilestore(UA_ServerConfig *conf,
+UA_ServerConfig_setDefaultWithFilestore(UA_ServerConfig* conf,
                                         UA_UInt16 portNumber,
-                                        const UA_ByteString *certificate,
-                                        const UA_ByteString *privateKey,
+                                        const UA_ByteString* certificate,
+                                        const UA_ByteString* privateKey,
                                         const UA_String storePath) {
     UA_StatusCode retval = setDefaultConfig(conf, portNumber);
     if(retval != UA_STATUSCODE_GOOD) {
@@ -1624,14 +1629,14 @@ UA_ServerConfig_setDefaultWithFilestore(UA_ServerConfig *conf,
     paramsMap.mapSize = paramsSize;
 
     UA_NodeId defaultApplicationGroup =
-            UA_NS0ID(SERVERCONFIGURATION_CERTIFICATEGROUPS_DEFAULTAPPLICATIONGROUP);
+        UA_NS0ID(SERVERCONFIGURATION_CERTIFICATEGROUPS_DEFAULTAPPLICATIONGROUP);
     retval = UA_CertificateGroup_Filestore(&conf->secureChannelPKI, &defaultApplicationGroup,
                                            storePath, conf->logging, &paramsMap);
     if(retval != UA_STATUSCODE_GOOD)
         return retval;
 
     UA_NodeId defaultUserTokenGroup =
-            UA_NS0ID(SERVERCONFIGURATION_CERTIFICATEGROUPS_DEFAULTUSERTOKENGROUP);
+        UA_NS0ID(SERVERCONFIGURATION_CERTIFICATEGROUPS_DEFAULTUSERTOKENGROUP);
     retval = UA_CertificateGroup_Filestore(&conf->sessionPKI, &defaultUserTokenGroup,
                                            storePath, conf->logging, &paramsMap);
     if(retval != UA_STATUSCODE_GOOD)
@@ -1658,7 +1663,7 @@ UA_ServerConfig_setDefaultWithFilestore(UA_ServerConfig *conf,
 /* Default Client Settings */
 /***************************/
 
-UA_Client * UA_Client_new(void) {
+UA_Client* UA_Client_new(void) {
     UA_ClientConfig config;
     memset(&config, 0, sizeof(UA_ClientConfig));
     /* Set up basic usable config including logger and event loop */
@@ -1669,7 +1674,7 @@ UA_Client * UA_Client_new(void) {
 }
 
 UA_StatusCode
-UA_ClientConfig_setDefault(UA_ClientConfig *config) {
+UA_ClientConfig_setDefault(UA_ClientConfig* config) {
     /* The following fields are untouched and OK to leave as NULL or 0:
      *  clientContext
      *  userIdentityToken
@@ -1707,27 +1712,27 @@ UA_ClientConfig_setDefault(UA_ClientConfig *config) {
 
         /* Add the TCP connection manager */
 #if defined(UA_ARCHITECTURE_ZEPHYR)
-        UA_ConnectionManager *tcpCM =
+        UA_ConnectionManager* tcpCM =
             UA_ConnectionManager_new_Zephyr_TCP(UA_STRING("tcp connection manager"));
 #elif defined(UA_ARCHITECTURE_LWIP)
-        UA_ConnectionManager *tcpCM =
+        UA_ConnectionManager* tcpCM =
             UA_ConnectionManager_new_LWIP_TCP(UA_STRING("tcp connection manager"));
 #else
-        UA_ConnectionManager *tcpCM =
+        UA_ConnectionManager* tcpCM =
             UA_ConnectionManager_new_POSIX_TCP(UA_STRING("tcp connection manager"));
 #endif
-        config->eventLoop->registerEventSource(config->eventLoop, (UA_EventSource *)tcpCM);
+        config->eventLoop->registerEventSource(config->eventLoop, (UA_EventSource*)tcpCM);
 
 #if defined(UA_ARCHITECTURE_LWIP)
-        UA_ConnectionManager *udpCM =
+        UA_ConnectionManager* udpCM =
             UA_ConnectionManager_new_LWIP_UDP(UA_STRING("udp connection manager"));
         if(udpCM)
-            config->eventLoop->registerEventSource(config->eventLoop, (UA_EventSource *)udpCM);
+            config->eventLoop->registerEventSource(config->eventLoop, (UA_EventSource*)udpCM);
 #elif !defined(UA_ARCHITECTURE_ZEPHYR)
         /* Add the UDP connection manager */
-        UA_ConnectionManager *udpCM =
+        UA_ConnectionManager* udpCM =
             UA_ConnectionManager_new_POSIX_UDP(UA_STRING("udp connection manager"));
-        config->eventLoop->registerEventSource(config->eventLoop, (UA_EventSource *)udpCM);
+        config->eventLoop->registerEventSource(config->eventLoop, (UA_EventSource*)udpCM);
 #endif
     }
 
@@ -1785,14 +1790,14 @@ UA_ClientConfig_setDefault(UA_ClientConfig *config) {
 #ifdef UA_ENABLE_ENCRYPTION
 
 static UA_StatusCode
-clientConfig_setAuthenticationSecurityPolicies(UA_ClientConfig *config,
+clientConfig_setAuthenticationSecurityPolicies(UA_ClientConfig* config,
                                                UA_ByteString certificateAuth,
                                                UA_ByteString privateKeyAuth) {
     for(size_t i = 0; i < config->authSecurityPoliciesSize; i++) {
         config->authSecurityPolicies[i].clear(&config->authSecurityPolicies[i]);
     }
 
-    UA_SecurityPolicy *sp = (UA_SecurityPolicy*)
+    UA_SecurityPolicy* sp = (UA_SecurityPolicy*)
         UA_realloc(config->authSecurityPolicies, sizeof(UA_SecurityPolicy) * SECURITY_POLICY_SIZE);
     if(!sp)
         return UA_STATUSCODE_BADOUTOFMEMORY;
@@ -1812,14 +1817,14 @@ clientConfig_setAuthenticationSecurityPolicies(UA_ClientConfig *config,
 }
 
 static UA_StatusCode
-clientConfig_setSecurityPolicies(UA_ClientConfig *config,
+clientConfig_setSecurityPolicies(UA_ClientConfig* config,
                                  UA_ByteString certificateAuth,
                                  UA_ByteString privateKeyAuth) {
     for(size_t i = 0; i < config->securityPoliciesSize; i++) {
         config->securityPolicies[i].clear(&config->securityPolicies[i]);
     }
 
-    UA_SecurityPolicy *sp = (UA_SecurityPolicy*)
+    UA_SecurityPolicy* sp = (UA_SecurityPolicy*)
         UA_realloc(config->securityPolicies,
                    sizeof(UA_SecurityPolicy) * SECURITY_POLICY_SIZE);
     if(!sp)
@@ -1840,10 +1845,10 @@ clientConfig_setSecurityPolicies(UA_ClientConfig *config,
 }
 
 UA_StatusCode
-UA_ClientConfig_setDefaultEncryption(UA_ClientConfig *config,
+UA_ClientConfig_setDefaultEncryption(UA_ClientConfig* config,
                                      UA_ByteString localCertificate, UA_ByteString privateKey,
-                                     const UA_ByteString *trustList, size_t trustListSize,
-                                     const UA_ByteString *revocationList, size_t revocationListSize) {
+                                     const UA_ByteString* trustList, size_t trustListSize,
+                                     const UA_ByteString* revocationList, size_t revocationListSize) {
     UA_StatusCode retval = UA_ClientConfig_setDefault(config);
     if(retval != UA_STATUSCODE_GOOD)
         return retval;
@@ -1896,7 +1901,8 @@ UA_ClientConfig_setDefaultEncryption(UA_ClientConfig *config,
         UA_TrustListDataType_clear(&list);
         if(retval != UA_STATUSCODE_GOOD)
             return retval;
-    } else {
+    }
+    else {
         UA_LOG_ERROR(config->logging, UA_LOGCATEGORY_SECURITYPOLICY,
                      "Empty trustlist passed. Leaving the previously "
                      "configured certificate verification in place");
@@ -1940,30 +1946,33 @@ UA_ClientConfig_setDefaultEncryption(UA_ClientConfig *config,
 
 #if defined(UA_ENABLE_ENCRYPTION_OPENSSL) || defined(UA_ENABLE_ENCRYPTION_MBEDTLS)
 UA_StatusCode
-UA_ClientConfig_setAuthenticationCert(UA_ClientConfig *config,
+UA_ClientConfig_setAuthenticationCert(UA_ClientConfig* config,
                                       UA_ByteString certificateAuth,
                                       UA_ByteString privateKeyAuth) {
+
+
+
 #ifdef UA_ENABLE_ENCRYPTION_LIBRESSL
-    UA_LOG_ERROR(config->logging, UA_LOGCATEGORY_APPLICATION,
+UA_LOG_ERROR(config->logging, UA_LOGCATEGORY_APPLICATION,
                  "Certificate authentication with LibreSSL as crypto backend is not supported.");
     return UA_STATUSCODE_BADNOTIMPLEMENTED;
 #endif
 
-    /* Create UserIdentityToken */
-    UA_X509IdentityToken* identityToken = UA_X509IdentityToken_new();
+/* Create UserIdentityToken */
+UA_X509IdentityToken* identityToken = UA_X509IdentityToken_new();
     if(!identityToken)
         return UA_STATUSCODE_BADOUTOFMEMORY;
-    /* Don't set identityToken->policyId. This is taken from the appropriate
-     * endpoint at runtime. */
-    UA_StatusCode retval = UA_ByteString_copy(&certificateAuth, &identityToken->certificateData);
-    if(retval != UA_STATUSCODE_GOOD)
+/* Don't set identityToken->policyId. This is taken from the appropriate
+ * endpoint at runtime. */
+UA_StatusCode retval = UA_ByteString_copy(&certificateAuth, &identityToken->certificateData);
+    if(retval!= UA_STATUSCODE_GOOD)
         return retval;
-    UA_ExtensionObject_clear(&config->userIdentityToken);
-    config->userIdentityToken.encoding = UA_EXTENSIONOBJECT_DECODED;
-    config->userIdentityToken.content.decoded.type = &UA_TYPES[UA_TYPES_X509IDENTITYTOKEN];
-    config->userIdentityToken.content.decoded.data = identityToken;
+UA_ExtensionObject_clear(&config->userIdentityToken);
+config->userIdentityToken.encoding = UA_EXTENSIONOBJECT_DECODED;
+config->userIdentityToken.content.decoded.type = &UA_TYPES[UA_TYPES_X509IDENTITYTOKEN];
+config->userIdentityToken.content.decoded.data = identityToken;
 
-    /* Populate SecurityPolicies */
+/* Populate SecurityPolicies */
     return clientConfig_setAuthenticationSecurityPolicies(config, certificateAuth, privateKeyAuth);
 }
 #endif
